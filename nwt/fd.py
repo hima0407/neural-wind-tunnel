@@ -69,3 +69,30 @@ def burgers_2d(u0, v0, nu, dx, dy, dt, nt):
                          + rx * (vR - 2 * vc + vL) + ry * (vU - 2 * vc + vD))
     return u, v
 
+
+
+def poisson_2d(b, dx, dy, tol= 1e-10, max_iter=200_000):
+    """Solve p_xx + p_yy = b with p = 0 on the edges, by Jacobi iteration.
+
+    Returns (p, iterations). Stops when one sweep changes p by less than tol, relative to p.
+    """
+    p = np.zeros_like(b)
+    for it in range(1, max_iter+1):
+        pn = p.copy()
+
+        #naming the four neighbours
+        pR = pn[1:-1, 2:]     # right neighbour of every interior point
+        pL = pn[1:-1, :-2]    # left
+        pU = pn[2:, 1:-1]     # up
+        pD = pn[:-2, 1:-1]    # down
+
+
+        p[1:-1, 1:-1] = ((pR + pL) * dy**2 + (pU + pD) * dx**2 - b[1:-1, 1:-1] * dx**2 * dy**2) / (2 * (dx**2 + dy**2))
+
+        change = np.abs(p - pn).max() / max(np.abs(p).max(), 1e-30)
+        if change < tol:
+            return p, it
+
+    raise RuntimeError(f"no convergence after {max_iter} iterations")
+
+
