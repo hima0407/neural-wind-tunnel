@@ -51,8 +51,9 @@ for k, a in enumerate(alphas):
 rho, u, v = macroscopic(f, cx, cy)
 speed = torch.sqrt(u**2 + v**2)[-1].masked_fill(solid[-1], float("nan")).cpu().numpy()
 fig = plt.figure(figsize=(10, 6.5), layout="constrained")
-ax1, ax2 = fig.add_subplot(2, 2, 1), fig.add_subplot(2, 2, 2)
-ax3 = fig.add_subplot(2, 1, 2)
+gs = fig.add_gridspec(2, 2)
+ax1, ax2 = fig.add_subplot(gs[0, 0]), fig.add_subplot(gs[0, 1])
+ax3 = fig.add_subplot(gs[1, :])
 for k, a in enumerate(alphas):
     ax1.plot(CL[:, k], label=f"α = {a}°")
     ax2.plot(CD[:, k], label=f"α = {a}°")
