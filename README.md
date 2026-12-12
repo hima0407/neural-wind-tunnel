@@ -109,9 +109,6 @@ flowchart LR
 - [ ] Benchmark against real CFD data and modern architectures, with a model card (Feb 2027)
 - [ ] Launch, with uncertainty flags (Feb 2027)
 
-## How this was built
-
-December 2026, the first two weeks of a 67-day plan alongside my first year of aerospace engineering at IISc. Claude was my tutor and reviewer: it explained the methods, checked my code, wrote parts of it and drafted this page. Every result is from a run on my laptop.
 
 ## References
 
