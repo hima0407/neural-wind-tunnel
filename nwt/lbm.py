@@ -57,3 +57,40 @@ def vorticity(u, v):
     """omega = dv/dx - du/dy, by central differences."""
     return ((torch.roll(v, -1, dims=-1) - torch.roll(v, 1, dims=-1))
             - (torch.roll(u, -1, dims=-2) - torch.roll(u, 1, dims=-2))) / 2
+
+
+def links(solid):
+    fluid = ~solid
+    return torch.stack([solid & torch.roll(fluid, shifts = (C[i][1], C[i][0]), dims=(-2, -1)) for i in range(9)], dim = -3)
+
+def step_force(f, solid, lk, tau, f_in, cx, cy, w):
+    """Like step, but also returns the force (fx, fy) of the fluid on the solid, by momentum exchange."""
+    f = stream(f)
+    f[..., -1] = f[..., -2]
+    f[..., 0] = f_in
+    f_hit = f * lk                                    # populations arriving at the body from the fluid
+    fx = 2 * (f_hit * cx).sum(dim=(-3, -2, -1))       # each bounces straight back: twice its momentum
+    fy = 2 * (f_hit * cy).sum(dim=(-3, -2, -1))
+    f_bounce = f[..., OPP, :, :]
+    rho, u, v = macroscopic(f, cx, cy)
+    f_post = f - (f - equilibrium(rho, u, v, cx, cy, w)) / tau
+    return torch.where(solid.unsqueeze(-3), f_bounce, f_post), fx, fy
+
+
+def airfoil_mask(x, y, alpha_deg, chord, x_le, y_c, nx, ny):
+    """True inside an airfoil outline, as a NumPy (ny, nx) array.
+
+    x, y: the outline in chord units with the leading edge at x = 0 (from Airfoil.naca4).
+    The airfoil is pitched nose-up by alpha about its quarter chord, scaled to `chord` cells,
+    and placed with its leading edge near (x_le, y_c).
+    """
+    import numpy as np
+    from matplotlib.path import Path
+    a = np.radians(alpha_deg)
+    xs, ys = np.asarray(x) - 0.25, np.asarray(y)
+    xr = xs * np.cos(a) + ys * np.sin(a) + 0.25
+    yr = -xs * np.sin(a) + ys * np.cos(a)
+    outline = np.column_stack([x_le + chord * xr, y_c + chord * yr])
+    Y, X = np.mgrid[0:ny, 0:nx]
+    inside = Path(outline).contains_points(np.column_stack([X.ravel(), Y.ravel()]))
+    return inside.reshape(ny, nx)
